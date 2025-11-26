@@ -3,13 +3,14 @@ import os
 import re
 import asyncio
 import aiohttp
+import csv
 from aiohttp_retry import RetryClient, ExponentialRetry
 from aiohttp.client_exceptions import ClientConnectorError
 
 # --- Configuration ---
 FILE_EXTENSIONS = ('.md', '.MDX', '.html', '.json', '.yaml', '.py', '.js', '.ts')
 EXCLUDE_DIRS = ('node_modules', '.git')
-REPORT_FILENAME = 'brokenlinks.md'
+REPORT_FILENAME = 'brokenlinks.csv'
 
 # A more robust regex to find URLs and relative paths, and avoid trailing punctuation
 URL_REGEX = re.compile(
@@ -85,21 +86,17 @@ async def main():
         broken_links.extend([res for res in results if res])
 
     # Generate the report
-    with open(REPORT_FILENAME, 'w') as f:
-        f.write("# Broken Links Report\n\n")
-        f.write("This report lists all the broken links found in the repository. Each link is listed with the file and line number it was found in.\n\n")
-        f.write("---\n\n")
+    with open(REPORT_FILENAME, 'w', newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(["File", "Line", "Broken Link", "Status"])
 
         if broken_links:
             # Sort by file path, then line number
             broken_links.sort()
             for file_path, line_num, link, status in broken_links:
-                f.write(f"- **File:** {file_path}\n")
-                f.write(f"  - **Line:** {line_num}\n")
-                f.write(f"  - **Broken Link:** {link}\n")
-                f.write(f"  - **Status:** {status}\n\n")
+                writer.writerow([file_path, line_num, link, status])
         else:
-            f.write("No broken links found.\n")
+            writer.writerow(["No broken links found.", "", "", ""])
 
     print(f"Done. The report has been saved to {REPORT_FILENAME}")
 
